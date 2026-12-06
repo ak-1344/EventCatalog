@@ -1,49 +1,34 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import chromium from '@sparticuz/chromium'
+import { chromium as playwrightCore } from 'playwright-core'
 import type { EventRecord, PdfOrientation, PdfRequest } from '@/lib/events/types'
 import { AppError } from '@/lib/events/errors'
 import { buildCatalogHtml } from './html'
 import { pdfTitle, preparePdfDataset } from './dataset'
 
 async function loadFontDataUri(): Promise<string | undefined> {
-  const candidates = [
-    path.join(process.cwd(), 'public/fonts/NotoSansDevanagari-Regular.ttf'),
-    path.join(
-      process.cwd(),
-      'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff',
-    ),
-  ]
-
-  for (const file of candidates) {
-    try {
-      const buffer = await readFile(file)
-      const mime = file.endsWith('.woff') ? 'font/woff' : 'font/ttf'
-      return `data:${mime};base64,${buffer.toString('base64')}`
-    } catch {
-      // try next candidate
-    }
+  try {
+    const file = path.join(process.cwd(), 'public', 'fonts', 'NotoSansDevanagari-Regular.ttf')
+    const buffer = await readFile(file)
+    return `data:font/ttf;base64,${buffer.toString('base64')}`
+  } catch {
+    return undefined
   }
-  return undefined
 }
 
 async function launchBrowser() {
   if (process.env.VERCEL) {
-    try {
-      const chromiumModule = await import('@sparticuz/chromium')
-      const chromium = chromiumModule.default ?? chromiumModule
-      const { chromium: playwright } = await import('playwright-core')
-      return playwright.launch({
-        args: chromium.args,
-        executablePath: await chromium.executablePath(),
-        headless: true,
-      })
-    } catch {
-      // Fall through to local Playwright.
-    }
+    const executablePath = await chromium.executablePath()
+    return playwrightCore.launch({
+      args: chromium.args,
+      executablePath,
+      headless: true,
+    })
   }
 
-  const { chromium } = await import('playwright')
-  return chromium.launch({ headless: true })
+  const { chromium: localChromium } = await import('playwright')
+  return localChromium.launch({ headless: true })
 }
 
 export async function renderCatalogPdf(events: EventRecord[], request: PdfRequest): Promise<Buffer> {
@@ -62,9 +47,9 @@ export async function renderCatalogPdf(events: EventRecord[], request: PdfReques
   let browser
   try {
     browser = await launchBrowser()
-  } catch {
+  } catch (error) {
     throw new AppError(
-      'PDF generation requires Playwright Chromium. Run `pnpm exec playwright install chromium` on the server, or configure @sparticuz/chromium for serverless.',
+      `PDF renderer could not start. ${error instanceof Error ? error.message : 'Chromium is unavailable.'}`,
       'PDF_RUNTIME',
     )
   }
