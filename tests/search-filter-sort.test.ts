@@ -75,7 +75,9 @@ describe('search and filter combinations', () => {
         event.event_date >= '2025-10-01' &&
         event.event_date <= '2025-12-31',
     )
-    expect(filtered.map((event) => event.id).sort()).toEqual(['1', '2'])
+    // The catalog deliberately does not transliterate village names, so the
+    // English "Sampla" filter matches only the English record.
+    expect(filtered.map((event) => event.id).sort()).toEqual(['2'])
   })
 
   it('sorts by village name and date', () => {

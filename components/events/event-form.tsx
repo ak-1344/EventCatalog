@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, Check, Plus } from 'lucide-react'
 import { createEventAction, updateEventAction } from '@/app/actions/events'
@@ -26,7 +25,7 @@ export function EventForm({ event }: { event?: EventRecord }) {
   const edit = Boolean(event)
 
   const form = useForm<EventFormValues>({
-    resolver: zodResolver(eventFormSchema as z.ZodType<EventFormValues>),
+    resolver: zodResolver(eventFormSchema),
     defaultValues: event
       ? {
           event_date: event.event_date,
