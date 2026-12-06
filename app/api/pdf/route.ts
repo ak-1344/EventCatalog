@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireUser } from '@/lib/auth'
-import { getPdfGenerationSecret } from '@/lib/config'
-import { AppError } from '@/lib/events/errors'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { getCatalogueEvents } from '@/lib/events/service'
 import type { PdfRequest } from '@/lib/events/types'
 import { isValidPdfMode } from '@/lib/pdf/dataset'
@@ -17,12 +15,7 @@ function jsonError(message: string, status: number) {
 
 export async function POST(request: Request) {
   try {
-    const { supabase } = await requireUser()
-    const configuredSecret = getPdfGenerationSecret()
-    const providedSecret = request.headers.get('x-pdf-generation-secret')
-    if (configuredSecret && providedSecret !== configuredSecret) {
-      return jsonError('PDF generation is not authorized.', 401)
-    }
+    const supabase = await createServerSupabaseClient()
 
     const body = (await request.json()) as Partial<PdfRequest>
     if (!body.mode || !isValidPdfMode(body.mode)) {
@@ -50,9 +43,6 @@ export async function POST(request: Request) {
       },
     })
   } catch (error) {
-    if (error instanceof AppError && error.code === 'UNAUTHORIZED') {
-      return jsonError(error.message, 401)
-    }
     const message = error instanceof Error ? error.message : 'PDF generation failed.'
     return jsonError(message, 500)
   }

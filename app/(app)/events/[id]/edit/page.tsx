@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { EventForm } from '@/components/events/event-form'
-import { requireUserOrRedirect } from '@/lib/auth'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { getEventById } from '@/lib/events/service'
 import { buttonSecondary } from '@/lib/ui'
 
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const { supabase } = await requireUserOrRedirect(`/events/${id}/edit`)
+  const supabase = await createServerSupabaseClient()
   const event = await getEventById(supabase, id)
 
   if (!event) {

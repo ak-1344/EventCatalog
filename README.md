@@ -31,21 +31,18 @@ The Chromium install is required for direct PDF downloads.
    - Project URL
    - `anon` `public` key
    - `service_role` key (server-only; never put this in client code)
-3. Open **Authentication → Providers** and enable **Email**.
-4. Disable public sign-ups if this is a private admin tool:
-   - Authentication → Providers → Email → turn **Confirm email** on as needed
-   - Authentication → Providers → disable additional public providers
-   - Or Authentication → Settings: disable “Allow new users to sign up”
-5. Do not enable anonymous access to the `events` table.
+3. No Supabase Authentication setup is required. This catalog is public.
 
 ## 5. Database SQL migration
 
-Run the SQL in either of these identical files:
+For a new database, run the SQL in either of these identical files:
 
 - `supabase/migrations/001_create_events.sql`
 - `docs/supabase-sql-editor.sql`
 
 In the Supabase dashboard: **SQL Editor → New query → paste the file → Run**.
+
+For a database where the original authentication-only migration was already run, execute `supabase/migrations/002_make_events_public.sql` afterward.
 
 The migration creates:
 
@@ -58,7 +55,7 @@ The migration creates:
 - `normalize_village_name()`
 - search/list RPCs: `list_events`, `get_dashboard_stats`, `get_village_statistics`, `list_distinct_villages`, `event_matches_search`
 - indexes on date, village, trigram search, and phone numbers
-- Row Level Security: **authenticated** users may SELECT/INSERT/UPDATE/DELETE; there is **no** public write policy
+- Row Level Security: `anon` and `authenticated` users may SELECT/INSERT/UPDATE/DELETE so the public page can work without a session
 
 If `pg_trgm` cannot be enabled on your plan, remove the `gin_trgm_ops` index statements and re-run the rest of the file. Search still works through `ilike`.
 
@@ -82,19 +79,13 @@ PDF_GENERATION_SECRET=YOUR_RANDOM_SECRET
 Notes:
 
 - `NEXT_PUBLIC_*` values are exposed to the browser. Use only the anon key there.
-- `SUPABASE_SERVICE_ROLE_KEY` is optional for this app’s normal CRUD path. CRUD uses the signed-in user’s session and RLS. Keep the service role key on the server if you need it for maintenance; never import `lib/supabase/admin.ts` into client components.
-- `PDF_GENERATION_SECRET` is optional extra protection. If set to a real secret (not the placeholder), `/api/pdf` also requires header `x-pdf-generation-secret`. Session authentication is always required.
-- Missing URL/anon key produces a login-page configuration error instead of a silent demo fallback.
+- `SUPABASE_SERVICE_ROLE_KEY` is optional for maintenance only and must never be imported into client components.
+- `PDF_GENERATION_SECRET` is not used by the public application and may be left as its placeholder.
+- Missing URL/anon key produces a clear configuration error instead of a silent demo fallback.
 
-## 7. Create the first administrator
+## 7. Public access
 
-1. In Supabase go to **Authentication → Users → Add user**.
-2. Create an email/password user (mark the email confirmed).
-3. Sign in at `/login` with that account.
-4. Only signed-in (authenticated) users can read or change events.
-5. There is no public INSERT/UPDATE/DELETE policy. Hiding buttons is not the access control; RLS and middleware are.
-
-If you need several administrators, add more users the same way. Do not share the service role key with operators.
+No login or sign-up is required. Anyone who can access the deployed site can view, create, edit, delete, and export event data. This is intentional for this public catalog; place the site behind a network boundary if you later need restricted management access.
 
 ## 8. Local development
 
@@ -102,7 +93,7 @@ If you need several administrators, add more users the same way. Do not share th
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Unauthenticated visitors are redirected to `/login`.
+Open [http://localhost:3000](http://localhost:3000). All catalog pages are public.
 
 Useful commands:
 
@@ -123,8 +114,7 @@ pnpm start
 
 1. Set the same environment variables on the host (Vercel, a Node VPS, etc.).
 2. Run the SQL migration on the production Supabase project.
-3. Create at least one Auth user.
-4. PDF generation needs a Node.js runtime that can launch Chromium.
+3. PDF generation needs a Node.js runtime that can launch Chromium.
 
 ### Vercel / serverless
 
@@ -141,7 +131,7 @@ If Chromium is missing, the PDF endpoint returns a clear error. It does **not** 
 ## 11. PDF generation
 
 - Endpoint: `POST /api/pdf`
-- Auth: signed-in administrator (cookies)
+- Auth: not required
 - Response: `Content-Type: application/pdf` and `Content-Disposition: attachment; filename="event-catalog.pdf"`
 - Modes: all events, filtered (village + date range), village-wise (one or more villages)
 - Orientation: A4 portrait or A4 landscape
@@ -156,12 +146,12 @@ Install Chromium on the machine that runs `next start`:
 pnpm exec playwright install chromium
 ```
 
-## 12. Security
+## 12. Public-access security note
 
-- Middleware requires a Supabase Auth session for all app routes except `/login` and `/auth/callback`.
-- Server actions and `/api/pdf` call `auth.getUser()` before mutating or exporting.
-- RLS allows only the `authenticated` role to touch `events`.
-- Service role key is server-only (`lib/supabase/admin.ts`).
+- There is no login, sign-up, session middleware, or user gate.
+- Server actions and `/api/pdf` work without `auth.getUser()`.
+- RLS allows the `anon` and `authenticated` roles to touch `events`.
+- Service role key is server-only (`lib/supabase/admin.ts`) and is not used for routine CRUD.
 - `.env*` is gitignored except `.env.example`.
 - Errors shown in the UI do not include stack traces or secrets.
 
@@ -169,7 +159,6 @@ pnpm exec playwright install chromium
 
 | Route | Purpose |
 | --- | --- |
-| `/login` | Administrator sign-in |
 | `/` | Dashboard counts and village statistics |
 | `/events/new` | Create event (six sections) |
 | `/events/[id]/edit` | Edit event |

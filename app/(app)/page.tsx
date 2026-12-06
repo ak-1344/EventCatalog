@@ -1,12 +1,12 @@
 import { DashboardView } from '@/components/dashboard/dashboard-view'
-import { requireUserOrRedirect } from '@/lib/auth'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { getDashboardStats, getRecentEvents, getVillageStatistics } from '@/lib/events/service'
 import { toUserErrorMessage } from '@/lib/events/errors'
 
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const { supabase } = await requireUserOrRedirect('/')
+  const supabase = await createServerSupabaseClient()
   try {
     const [stats, villages, recent] = await Promise.all([
       getDashboardStats(supabase),

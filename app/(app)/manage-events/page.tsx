@@ -1,5 +1,5 @@
 import { ManageEvents } from '@/components/events/manage-events'
-import { requireUserOrRedirect } from '@/lib/auth'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { filterEvents, getDistinctVillages } from '@/lib/events/service'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,7 @@ export default async function ManageEventsPage({
 }) {
   const params = await searchParams
   const village = params.village ?? ''
-  const { supabase } = await requireUserOrRedirect('/manage-events')
+  const supabase = await createServerSupabaseClient()
   const [result, villages] = await Promise.all([
     filterEvents(supabase, { village, page: 1, pageSize: 10, sort: 'event_date', dir: 'desc' }),
     getDistinctVillages(supabase),

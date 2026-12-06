@@ -60,32 +60,36 @@ create index if not exists events_phone_numbers_gin_idx on public.events using g
 alter table public.events enable row level security;
 
 drop policy if exists "Authenticated users can read events" on public.events;
-create policy "Authenticated users can read events"
+drop policy if exists "Public users can read events" on public.events;
+create policy "Public users can read events"
   on public.events
   for select
-  to authenticated
+  to anon, authenticated
   using (true);
 
 drop policy if exists "Authenticated users can insert events" on public.events;
-create policy "Authenticated users can insert events"
+drop policy if exists "Public users can insert events" on public.events;
+create policy "Public users can insert events"
   on public.events
   for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated users can update events" on public.events;
-create policy "Authenticated users can update events"
+drop policy if exists "Public users can update events" on public.events;
+create policy "Public users can update events"
   on public.events
   for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated users can delete events" on public.events;
-create policy "Authenticated users can delete events"
+drop policy if exists "Public users can delete events" on public.events;
+create policy "Public users can delete events"
   on public.events
   for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 create or replace function public.event_matches_search(e public.events, q text)
@@ -238,11 +242,11 @@ as $$
   order by 1;
 $$;
 
-grant execute on function public.normalize_village_name(text) to authenticated;
-grant execute on function public.event_matches_search(public.events, text) to authenticated;
-grant execute on function public.list_events(text, text, date, date, text, text, int, int) to authenticated;
-grant execute on function public.get_village_statistics() to authenticated;
-grant execute on function public.get_dashboard_stats() to authenticated;
-grant execute on function public.list_distinct_villages() to authenticated;
+grant execute on function public.normalize_village_name(text) to anon, authenticated;
+grant execute on function public.event_matches_search(public.events, text) to anon, authenticated;
+grant execute on function public.list_events(text, text, date, date, text, text, int, int) to anon, authenticated;
+grant execute on function public.get_village_statistics() to anon, authenticated;
+grant execute on function public.get_dashboard_stats() to anon, authenticated;
+grant execute on function public.list_distinct_villages() to anon, authenticated;
 
-grant select, insert, update, delete on public.events to authenticated;
+grant select, insert, update, delete on public.events to anon, authenticated;

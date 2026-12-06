@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser } from '@/lib/auth'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { AppError, toUserErrorMessage } from '@/lib/events/errors'
 import {
   createEvent,
@@ -26,7 +26,7 @@ function revalidateEventViews() {
 
 export async function createEventAction(input: EventInput) {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     const event = await createEvent(supabase, input)
     revalidateEventViews()
     return { ok: true as const, event }
@@ -37,7 +37,7 @@ export async function createEventAction(input: EventInput) {
 
 export async function updateEventAction(id: string, input: EventInput) {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     const event = await updateEvent(supabase, id, input)
     revalidateEventViews()
     revalidatePath(`/events/${id}/edit`)
@@ -49,7 +49,7 @@ export async function updateEventAction(id: string, input: EventInput) {
 
 export async function deleteEventAction(id: string) {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     await deleteEvent(supabase, id)
     revalidateEventViews()
     return { ok: true as const }
@@ -60,7 +60,7 @@ export async function deleteEventAction(id: string) {
 
 export async function listEventsAction(query: EventListQuery) {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     const result = await filterEvents(supabase, query)
     return { ok: true as const, result }
   } catch (error) {
@@ -70,7 +70,7 @@ export async function listEventsAction(query: EventListQuery) {
 
 export async function loadDashboardAction() {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     const [stats, villages, recent] = await Promise.all([
       getDashboardStats(supabase),
       getVillageStatistics(supabase),
@@ -84,7 +84,7 @@ export async function loadDashboardAction() {
 
 export async function loadVillagesAction() {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     const villages = await getDistinctVillages(supabase)
     return { ok: true as const, villages }
   } catch (error) {
@@ -94,7 +94,7 @@ export async function loadVillagesAction() {
 
 export async function loadEventAction(id: string) {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     const event = await getEventById(supabase, id)
     if (!event) throw new AppError('Event not found.', 'NOT_FOUND')
     return { ok: true as const, event }
@@ -105,7 +105,7 @@ export async function loadEventAction(id: string) {
 
 export async function loadCatalogueEventsAction(request: PdfRequest) {
   try {
-    const { supabase } = await requireUser()
+    const supabase = await createServerSupabaseClient()
     const events = await getCatalogueEvents(supabase, request)
     return { ok: true as const, events }
   } catch (error) {

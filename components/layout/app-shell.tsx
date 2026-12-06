@@ -3,18 +3,10 @@
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { ClipboardList, FileDown, FilePlus2, LayoutDashboard, List, Menu, X } from 'lucide-react'
-import { signOutAction } from '@/app/actions/auth'
 import { useApp } from '@/app/providers'
 import { NavLink } from '@/components/layout/nav-link'
-import { buttonSecondary } from '@/lib/ui'
 
-export function AppShell({
-  children,
-  email,
-}: {
-  children: React.ReactNode
-  email?: string | null
-}) {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const { t, language, setLanguage } = useApp()
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -54,17 +46,7 @@ export function AppShell({
           <div className="rounded-xl border border-border bg-muted/60 p-4">
             <p className="text-xs font-semibold">{t.adminWorkspace}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.demoNotice}</p>
-            {email && (
-              <p className="mt-2 truncate text-[11px] text-secondary-foreground">
-                {t.signedInAs}: {email}
-              </p>
-            )}
           </div>
-          <form action={signOutAction}>
-            <button className={`${buttonSecondary} w-full`} type="submit">
-              {t.logout}
-            </button>
-          </form>
         </div>
       </aside>
       {mobileOpen && (
@@ -88,11 +70,6 @@ export function AppShell({
                 />
               ))}
             </nav>
-            <form action={signOutAction} className="p-4">
-              <button className={`${buttonSecondary} w-full`} type="submit">
-                {t.logout}
-              </button>
-            </form>
           </aside>
         </div>
       )}
