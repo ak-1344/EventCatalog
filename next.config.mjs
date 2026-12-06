@@ -1,8 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  serverExternalPackages: ['playwright', 'playwright-core', '@sparticuz/chromium'],
   images: {
     unoptimized: true,
   },

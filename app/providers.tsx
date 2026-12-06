@@ -1,25 +1,39 @@
 'use client'
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { EventRecord, initialEvents } from '@/lib/events'
+import { type Language, words } from '@/lib/i18n'
 
-export type Language = 'hi' | 'en'
-export const words = {
-  hi: { dashboard:'डैशबोर्ड', create:'कार्यक्रम जोड़ें', manage:'कार्यक्रम प्रबंधन', catalogue:'कार्यक्रम सूची', totalEvents:'कुल कार्यक्रम', totalVillages:'कुल गांव', villageStats:'गांव अनुसार कार्यक्रम', recent:'हाल के कार्यक्रम', viewAll:'सभी देखें', eventDate:'कार्यक्रम की दिनांक एवं समय', village:'गांव का नाम', villageEn:'Village Name (English)', villageHi:'गांव का नाम (हिंदी)', person:'कार्यक्रम के प्रभारी व्यक्ति का नाम', phones:'संपर्क नंबर', info:'कार्यक्रम की जानकारी', details:'अतिरिक्त विवरण', add:'कार्यक्रम जोड़ें', update:'कार्यक्रम अपडेट करें', clear:'फ़ॉर्म साफ़ करें', cancel:'रद्द करें', search:'किसी भी जानकारी से खोजें...', start:'आरंभ तिथि', end:'अंतिम तिथि', clearFilters:'फ़िल्टर साफ़ करें', records:'रिकॉर्ड', actions:'कार्रवाई', view:'देखें', edit:'संपादित करें', delete:'हटाएं', allPdf:'सभी कार्यक्रमों का PDF', filteredPdf:'फ़िल्टर किए गए कार्यक्रमों का PDF', villagePdf:'गांव अनुसार कार्यक्रमों का PDF', downloadPdf:'PDF डाउनलोड करें', all:'सभी', noEvents:'कोई कार्यक्रम नहीं मिला', save:'सहेजें', language:'हिन्दी', loading:'लोड हो रहा है', personShort:'प्रभारी', phonesShort:'संपर्क नंबर', eventInfo:'कार्यक्रम जानकारी', additional:'अतिरिक्त विवरण', date:'दिनांक', serial:'क्रमांक', filterVillage:'गांव चुनें', sort:'क्रमबद्ध करें', page:'पृष्ठ', of:'में से', previous:'पिछला', next:'अगला', addSuccess:'कार्यक्रम demo सूची में जोड़ा गया', updateSuccess:'कार्यक्रम अपडेट हुआ', deleteConfirm:'यह रिकॉर्ड स्थायी रूप से हटाया जाएगा। क्या आप जारी रखना चाहते हैं?', deleteSuccess:'कार्यक्रम हटाया गया', required:'यह फ़ील्ड आवश्यक है', invalidPhone:'हर नंबर 10 अंकों का होना चाहिए', maxPhones:'अधिकतम 5 संपर्क नंबर दर्ज करें', demoNotice:'डेमो मोड · बदलाव केवल इस सत्र में रहेंगे', noResults:'आपकी खोज से कोई मेल नहीं मिला', pdfEmpty:'इन फ़िल्टर के लिए कोई कार्यक्रम नहीं मिला', pdfReady:'प्रिंट विंडो खुल रही है · PDF के रूप में सहेजें', additionalPlaceholder:'कार्यक्रम से संबंधित अन्य जानकारी यहां लिखें...', infoPlaceholder:'कार्यक्रम किस उद्देश्य से आयोजित किया गया तथा कार्यक्रम की संपूर्ण जानकारी यहां लिखें...', overview:'सामुदायिक कार्यक्रमों का एक स्पष्ट और व्यवस्थित रिकॉर्ड।', selected:'चयनित गांव', selectVillages:'गांव चुनें', close:'बंद करें', back:'वापस', noAdditional:'—', allEvents:'सभी कार्यक्रम', resultCount:'मेल खाते रिकॉर्ड', time:'समय' },
-  en: { dashboard:'Dashboard', create:'Create event', manage:'Manage events', catalogue:'Event catalogue', totalEvents:'Total events', totalVillages:'Total villages', villageStats:'Events by village', recent:'Recent events', viewAll:'View all', eventDate:'Event date and time', village:'Village name', villageEn:'Village Name (English)', villageHi:'Village name (Hindi)', person:'Person in charge', phones:'Contact numbers', info:'Event information', details:'Additional details', add:'Create event', update:'Update event', clear:'Clear form', cancel:'Cancel', search:'Search any event information...', start:'Start date', end:'End date', clearFilters:'Clear filters', records:'records', actions:'Actions', view:'View', edit:'Edit', delete:'Delete', allPdf:'PDF of all events', filteredPdf:'PDF of filtered events', villagePdf:'PDF by village', downloadPdf:'Download PDF', all:'All', noEvents:'No events found', save:'Save', language:'English', loading:'Loading', personShort:'Person in charge', phonesShort:'Phone numbers', eventInfo:'Event information', additional:'Additional details', date:'Date', serial:'Sr. No.', filterVillage:'Choose village', sort:'Sort by', page:'Page', of:'of', previous:'Previous', next:'Next', addSuccess:'Event added to the demo list', updateSuccess:'Event updated', deleteConfirm:'This record will be permanently deleted. Do you want to continue?', deleteSuccess:'Event deleted', required:'This field is required', invalidPhone:'Each phone number must contain 10 digits', maxPhones:'Enter up to 5 contact numbers', demoNotice:'Demo mode · changes last for this session only', noResults:'No results match your search', pdfEmpty:'No events match these filters', pdfReady:'Print window opening · save as PDF', additionalPlaceholder:'Add any other information related to the event...', infoPlaceholder:'Describe the purpose and complete details of the event...', overview:'A clear, organized record of community events.', selected:'Selected villages', selectVillages:'Choose villages', close:'Close', back:'Back', noAdditional:'—', allEvents:'All events', resultCount:'matching records', time:'Time' },
-} as const
+type AppContextValue = {
+  language: Language
+  setLanguage: (language: Language) => void
+  t: (typeof words)[Language]
+}
 
-type AppContextValue = { language: Language; setLanguage: (language: Language) => void; t: (typeof words)[Language]; events: EventRecord[]; createEvent: (event: Omit<EventRecord, 'id'|'created_at'|'updated_at'>) => void; updateEvent: (event: EventRecord) => void; deleteEvent: (id: string) => void }
 const AppContext = createContext<AppContextValue | null>(null)
-export function useApp() { const value = useContext(AppContext); if (!value) throw new Error('useApp must be used inside AppProviders'); return value }
+
+export function useApp() {
+  const value = useContext(AppContext)
+  if (!value) throw new Error('useApp must be used inside AppProviders')
+  return value
+}
+
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('hi')
-  const [events, setEvents] = useState<EventRecord[]>(initialEvents)
-  useEffect(() => { const saved = window.localStorage.getItem('event-catalog-language'); if (saved === 'hi' || saved === 'en') setLanguageState(saved) }, [])
-  const setLanguage = (next: Language) => { setLanguageState(next); window.localStorage.setItem('event-catalog-language', next); document.documentElement.lang = next }
-  const createEvent = (event: Omit<EventRecord, 'id'|'created_at'|'updated_at'>) => { const stamp = new Date().toISOString(); setEvents((items) => [{ ...event, id: crypto.randomUUID(), created_at: stamp, updated_at: stamp }, ...items]) }
-  const updateEvent = (event: EventRecord) => setEvents((items) => items.map((item) => item.id === event.id ? { ...event, updated_at: new Date().toISOString() } : item))
-  const deleteEvent = (id: string) => setEvents((items) => items.filter((item) => item.id !== id))
-  const value = useMemo(() => ({ language, setLanguage, t: words[language], events, createEvent, updateEvent, deleteEvent }), [language, events])
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem('event-catalog-language')
+    if (saved === 'hi' || saved === 'en') {
+      setLanguageState(saved)
+      document.documentElement.lang = saved
+    }
+  }, [])
+
+  const setLanguage = (next: Language) => {
+    setLanguageState(next)
+    window.localStorage.setItem('event-catalog-language', next)
+    document.documentElement.lang = next
+  }
+
+  const value = useMemo(() => ({ language, setLanguage, t: words[language] }), [language])
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
