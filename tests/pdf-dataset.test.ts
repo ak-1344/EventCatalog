@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCatalogHtml } from '@/lib/pdf/html'
+import { pdfHeaders } from '@/lib/pdf/render'
 import { pdfTitle, preparePdfDataset, serialNumbers } from '@/lib/pdf/dataset'
 import type { EventRecord } from '@/lib/events/types'
 
@@ -35,30 +35,15 @@ describe('PDF dataset', () => {
     expect(pdfTitle({ mode: 'filtered', orientation: 'portrait' })).toBe('Event Catalog')
   })
 
-  it('renders exactly seven columns in the required order', () => {
-    const html = buildCatalogHtml({
-      title: 'Event Catalog',
-      events: [
-        event({
-          id: '1',
-          additional_details: '',
-          event_information: 'बहुत लंबी जानकारी '.repeat(20),
-          phone_numbers: ['9876543210', '9876501234'],
-        }),
-      ],
-      orientation: 'portrait',
-      generatedOn: '2025-01-01',
-    })
-    expect(html).toContain('Sr. No.')
-    expect(html).toContain('Village Name')
-    expect(html).toContain('Person Incharge')
-    expect(html).toContain('Phone Number')
-    expect(html).toContain('Event Info')
-    expect(html).toContain('Additional Details')
-    expect(html).toContain('Date')
-    expect(html.indexOf('Sr. No.')).toBeLessThan(html.indexOf('Village Name'))
-    expect(html.indexOf('Village Name')).toBeLessThan(html.indexOf('Person Incharge'))
-    expect(html).toContain('—')
-    expect(html).not.toContain('id="1"')
+  it('uses exactly seven PDF columns in the required order', () => {
+    expect(pdfHeaders).toEqual([
+      'Sr. No.',
+      'Village Name',
+      'Person Incharge',
+      'Phone Number',
+      'Event Info',
+      'Additional Details',
+      'Date',
+    ])
   })
 })

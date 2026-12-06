@@ -5,9 +5,7 @@ import { Check, ClipboardList, Download, FileDown, Filter, LayoutDashboard } fro
 import { loadCatalogueEventsAction, loadVillagesAction } from '@/app/actions/events'
 import { useApp } from '@/app/providers'
 import { PageHeading } from '@/components/layout/page-heading'
-import { Spinner } from '@/components/ui/spinner'
 import { Toast, type ToastState } from '@/components/ui/toast'
-import { downloadCatalogPdf } from '@/lib/pdf/download'
 import type { EventRecord, PdfMode, PdfOrientation, VillageStatistic } from '@/lib/events/types'
 import { buttonPrimary, inputClass } from '@/lib/ui'
 
@@ -27,7 +25,6 @@ export function CatalogueView({
   const [selectedVillages, setSelectedVillages] = useState<string[]>([])
   const [villages, setVillages] = useState(initialVillages)
   const [records, setRecords] = useState(previewEvents)
-  const [generating, setGenerating] = useState(false)
   const [toast, setToast] = useState<ToastState>(null)
 
   const request = useMemo(
@@ -63,29 +60,19 @@ export function CatalogueView({
     }
   }, [request])
 
-  const download = async () => {
-    if (generating) return
-    setGenerating(true)
-    try {
-      const catalogue = await loadCatalogueEventsAction(request)
-      if (!catalogue.ok) {
-        setToast({ message: catalogue.error, type: 'error' })
-        return
-      }
-      setRecords(catalogue.events)
-      if (catalogue.events.length === 0) {
-        setToast({ message: t.pdfEmpty, type: 'error' })
-        return
-      }
-      await downloadCatalogPdf(request)
-    } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : t.pdfFailed,
-        type: 'error',
-      })
-    } finally {
-      setGenerating(false)
+  const openPrintablePdf = () => {
+    if (!records.length) {
+      setToast({ message: t.pdfEmpty, type: 'error' })
+      return
     }
+    const params = new URLSearchParams({ mode, orientation })
+    if (mode === 'filtered') {
+      if (village) params.set('village', village)
+      if (start) params.set('start', start)
+      if (end) params.set('end', end)
+    }
+    if (mode === 'village') selectedVillages.forEach((name) => params.append('village', name))
+    window.open(`/print?${params.toString()}`, '_blank', 'noopener,noreferrer')
   }
 
   const toggleVillage = (name: string) => {
@@ -109,8 +96,8 @@ export function CatalogueView({
         </span>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:mt-0">
           {language === 'hi'
-            ? 'PDF सर्वर पर बनेगा और फ़ाइल सीधे डाउनलोड होगी। ब्राउज़र प्रिंट संवाद का उपयोग नहीं होता।'
-            : 'The PDF is generated on the server and downloaded as a file. The browser print dialog is not used.'}
+            ? 'प्रिंट-फ्रेंडली सूची नई विंडो में खुलेगी। वहां “Save as PDF” चुनें—हिंदी और सभी रिकॉर्ड स्पष्ट दिखेंगे।'
+            : 'A print-friendly catalogue opens in a new window. Choose “Save as PDF” there for clear Hindi and every matching record.'}
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -237,9 +224,9 @@ export function CatalogueView({
               {records.length} {t.records} · {mode === 'all' ? t.allEvents : mode === 'filtered' ? t.filteredPdf : t.villagePdf}
             </p>
           </div>
-          <button onClick={() => void download()} disabled={generating} className={buttonPrimary}>
-            {generating ? <Spinner /> : <Download className="size-4" />}
-            {generating ? t.generatingPdf : t.downloadPdf}
+          <button onClick={openPrintablePdf} className={buttonPrimary}>
+            <Download className="size-4" />
+            {language === 'hi' ? 'प्रिंट / PDF सहेजें' : 'Print / Save PDF'}
           </button>
         </div>
         <div className="overflow-x-auto p-4 sm:p-5">

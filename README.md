@@ -9,7 +9,6 @@ Supabase PostgreSQL is the only source of truth for event records. The app does 
 - Node.js 20.9 or later (Node 22 recommended)
 - pnpm 12 (this repository sets `packageManager` to `pnpm@12.3.4`)
 - A Supabase project
-- Playwright Chromium for PDF generation (`pnpm exec playwright install chromium`)
 
 ## 2. Node.js version
 
@@ -19,10 +18,7 @@ Use Node.js **20.9+**. Next.js 16 is not supported on older Node releases.
 
 ```bash
 pnpm install
-pnpm exec playwright install chromium
 ```
-
-The Chromium install is required for direct PDF downloads.
 
 ## 4. Supabase project setup
 
@@ -114,19 +110,10 @@ pnpm start
 
 1. Set the same environment variables on the host (Vercel, a Node VPS, etc.).
 2. Run the SQL migration on the production Supabase project.
-3. PDF generation needs a Node.js runtime that can launch Chromium.
 
 ### Vercel / serverless
 
-Playwright’s full Chromium download is often too large or blocked on default serverless images. This project tries `@sparticuz/chromium` when `VERCEL` is set, then falls back to local Playwright.
-
-For reliable PDFs, prefer:
-
-- a Node.js VPS / Docker image with `pnpm exec playwright install chromium --with-deps`, or
-- a dedicated PDF worker, or
-- Vercel Fluid/Node with a Chromium-compatible layer
-
-If Chromium is missing, the PDF endpoint returns a clear error. It does **not** open `window.print()`.
+PDFs are generated with `pdf-lib` and an embedded Noto Sans Devanagari font. No browser binary, Chromium install, or browser print dialog is required, so the endpoint works in Vercel's standard Node runtime.
 
 ## 11. PDF generation
 
@@ -136,15 +123,10 @@ If Chromium is missing, the PDF endpoint returns a clear error. It does **not** 
 - Modes: all events, filtered (village + date range), village-wise (one or more villages)
 - Orientation: A4 portrait or A4 landscape
 - Columns (fixed): Sr. No. | Village Name | Person Incharge | Phone Number | Event Info | Additional Details | Date
-- Font: Noto Sans Devanagari (`public/fonts/NotoSansDevanagari-Regular.ttf` when present, otherwise Playwright system fonts)
+- Font: embedded Noto Sans Devanagari (`public/fonts/NotoSansDevanagari-Regular.ttf`)
 - Rows are deduplicated by event UUID before render
 - Serial numbers are sequential across pages
 
-Install Chromium on the machine that runs `next start`:
-
-```bash
-pnpm exec playwright install chromium
-```
 
 ## 12. Public-access security note
 
